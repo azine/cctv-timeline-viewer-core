@@ -3,18 +3,18 @@
 ## Security releases in the azine fork
 
 At 06:05 Europe/Zurich, Dependency security checks the Python 3.12 pins
-used by Docker and the test suite. The first run uses the commit introducing
-`requirements.lock`. Later runs use this fork's most recent published
-non-prerelease. Publish an approved feature release manually to change that
-baseline. A manual audit or pull request runs without publishing.
+at `liveNow`. The job stops if that tag or its `requirements.lock` is
+missing. Pull requests and manual audits check the selected revision and
+fail on vulnerable pins, showing proposed fixes without publishing them.
 
 Only forward fixes in the same major and minor series qualify. The audit must
 pass again, pip must reproduce the complete lock and the full CI workflow
-must succeed. Other findings require manual review. The job creates a
-`security-*` tag and GitHub release here. It advances `main` only if it
-still matches the audited base. Otherwise, bring the released lock into
-pending work before releasing it. No catalog write or Home Assistant
-promotion runs for these tags.
+must succeed. Other findings require manual review. The job rechecks
+`liveNow` before publishing one `security-*` release per base and patched
+lock. It advances `main` only if it still matches the tested base.
+Publishing does not deploy to Home Assistant or change `liveNow`.
+After a successful deployment, tag the deployed commit with
+`release_YYYY-MM-DD_HHMM` (UTC) and move `liveNow` to that same commit.
 
 ## Repository responsibilities
 

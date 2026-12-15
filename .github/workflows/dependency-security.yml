@@ -32,28 +32,29 @@ jobs:
           python-version: '3.12'
       - name: Audit every pin and verify any proposed patch
         id: plan
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           python -m pip install pip-audit==2.10.1
           python .github/scripts/test_security_patch.py
           cp .github/scripts/security_patch.py "$RUNNER_TEMP/patch.py"
-          base="$GITHUB_SHA"
           if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then
-            # Start with the fork's last stable release, never pending features on main.
-            tag=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // empty')
-            if [[ -n "$tag" ]]; then
-              base=$(git rev-parse --verify "refs/tags/$tag^{commit}")
-            else
-              base=$(git log --first-parent -1 --diff-filter=A --format=%H -- requirements.lock)
+            if ! base=$(git rev-parse --verify 'refs/tags/liveNow^{commit}'); then
+              echo "::error::Tag the deployed commit with liveNow before running scheduled security updates."
+              exit 1
             fi
-            [[ "$base" =~ ^[0-9a-f]{40}$ ]]
             git checkout --detach "$base"
+            if [[ ! -f requirements.lock ]]; then
+              echo "::error::liveNow has no requirements.lock. Deploy a pinned build before automatic patching."
+              exit 1
+            fi
           fi
           python "$RUNNER_TEMP/patch.py"
           if ! git diff --quiet -- requirements.lock; then
             git diff -- requirements.lock
+            if [[ "$GITHUB_EVENT_NAME" != schedule ]]; then
+              echo "::error file=requirements.lock::The checked-in versions have known vulnerabilities. Apply the proposed changes above and rerun the audit."
+              exit 1
+            fi
             echo "base=$base" >> "$GITHUB_OUTPUT"
             echo "lock=$(base64 -w0 requirements.lock)" >> "$GITHUB_OUTPUT"
           fi
