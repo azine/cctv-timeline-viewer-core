@@ -4,6 +4,11 @@ on:
   push:
   pull_request:
   workflow_call:
+    inputs:
+      security_base:
+        type: string
+      security_lock:
+        type: string
 
 permissions:
   contents: read
@@ -13,6 +18,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.security_base || github.sha }}
+          persist-credentials: false
+      - name: Test the proposed security lock
+        if: inputs.security_lock != ''
+        env:
+          LOCK: ${{ inputs.security_lock }}
+        run: base64 -d <<< "$LOCK" > requirements.lock
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
