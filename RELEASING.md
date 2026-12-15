@@ -1,5 +1,21 @@
 # Release Operations
 
+## Security releases in the azine fork
+
+At 06:05 Europe/Zurich, Dependency security checks the Python 3.12 pins
+used by Docker and the test suite. The first run uses the commit introducing
+`requirements.lock`. Later runs use this fork's most recent published
+non-prerelease. Publish an approved feature release manually to change that
+baseline. A manual audit or pull request runs without publishing.
+
+Only forward fixes in the same major and minor series qualify. The audit must
+pass again, pip must reproduce the complete lock and the full CI workflow
+must succeed. Other findings require manual review. The job creates a
+`security-*` tag and GitHub release here. It advances `main` only if it
+still matches the audited base. Otherwise, bring the released lock into
+pending work before releasing it. No catalog write or Home Assistant
+promotion runs for these tags.
+
 ## Repository responsibilities
 
 - `cctv-timeline-viewer-core` owns source, tests, tags and release requests.
