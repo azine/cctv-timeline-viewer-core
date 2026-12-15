@@ -1,0 +1,77 @@
+name: Deploy PHP viewer
+run-name: Deploy PHP viewer to prod from ${{ github.ref_name }}
+
+on:
+  push:
+    branches: [deploy]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cctv-php-prod
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    if: github.repository == 'azine/cctv-timeline-viewer-core'
+    uses: ./.github/workflows/php-backend.yml
+
+  deploy:
+    needs: checks
+    # Creating the branch runs the checks without contacting production.
+    if: github.event.created == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: prod
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify the application matches the current main commit
+        run: |
+          set -euo pipefail
+          source_sha=$(git rev-parse origin/main)
+          if [[ "$(git rev-parse origin/deploy)" != "$GITHUB_SHA" ]] ||
+             ! git merge-base --is-ancestor "$source_sha" HEAD ||
+             ! git diff --quiet "$source_sha" HEAD -- ctv_php ctv_web ':(exclude)ctv_php/deploy.sh'; then
+            echo '::error::Merge the current main into deploy and keep the application files identical.'
+            exit 1
+          fi
+          echo "SOURCE_SHA=$source_sha" >> "$GITHUB_ENV"
+
+      - name: Update the configured PHP viewer over SSH
+        env:
+          REMOTE_HOST: ${{ vars.SSH_HOST }}
+          REMOTE_USER: ${{ vars.SSH_USER }}
+          REMOTE_DIR: ${{ vars.TARGET_DIR }}
+          REMOTE_PORT: ${{ vars.SSH_PORT }}
+          PHP_BIN: ${{ vars.PHP_BIN }}
+          INDEX_DAYS: ${{ vars.INDEX_DAYS }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          KNOWN_HOSTS_ENTRY: ${{ secrets.KNOWN_HOSTS_ENTRY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "${SSH_KEY:?Set SSH_KEY in prod}" | tr -d '\r' > ~/.ssh/id_rsa
+          printf '%s\n' "${KNOWN_HOSTS_ENTRY:?Set KNOWN_HOSTS_ENTRY in prod}" > ~/.ssh/known_hosts
+          unset SSH_KEY KNOWN_HOSTS_ENTRY
+          ctv_php/deploy.sh
+
+      - name: Tag the deployed main commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh auth setup-git
+          release="release_$(date -u +%Y-%m-%d_%H%M)"
+          if [[ -n "$(git ls-remote origin "refs/tags/$release")" ]]; then
+            release="${release}_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}"
+          fi
+          git push --atomic origin "$SOURCE_SHA:refs/tags/$release" "+$SOURCE_SHA:refs/tags/liveNow"
+          echo "Deployed main at $SOURCE_SHA as $release." >> "$GITHUB_STEP_SUMMARY"
