@@ -50,7 +50,6 @@ jobs:
           REMOTE_USER: ${{ vars.SSH_USER }}
           REMOTE_DIR: ${{ vars.TARGET_DIR }}
           REMOTE_PORT: ${{ vars.SSH_PORT }}
-          PHP_BIN: ${{ vars.PHP_BIN }}
           INDEX_DAYS: ${{ vars.INDEX_DAYS }}
           SSH_KEY: ${{ secrets.SSH_KEY }}
           KNOWN_HOSTS_ENTRY: ${{ secrets.KNOWN_HOSTS_ENTRY }}

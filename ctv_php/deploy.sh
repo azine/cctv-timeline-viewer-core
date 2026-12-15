@@ -8,7 +8,6 @@
 #
 # Optional values:
 #   REMOTE_PORT=22
-#   PHP_BIN=php
 #   INDEX_DAYS=1
 
 set -euo pipefail
@@ -34,7 +33,6 @@ if [[ "$REMOTE_DIR" != /* ]]; then
     exit 1
 fi
 
-php_bin="${PHP_BIN:-php}"
 index_days="${INDEX_DAYS:-1}"
 if ! [[ "$index_days" =~ ^[1-9][0-9]*$ ]]; then
     printf 'INDEX_DAYS must be a positive integer: %s\n' "$index_days" >&2
@@ -87,15 +85,14 @@ if [[ ${GITHUB_ACTIONS:-} != true ]]; then
     fi
     case "$answer" in
         y|Y|yes|YES)
-            printf -v setup_command 'cd -- %q && exec %q ctv_php/setup.php' "$REMOTE_DIR" "$php_bin"
-            printf -v quoted_setup_command '%q' "$setup_command"
+            printf -v quoted_setup_command '%q' "cd -- $remote_dir && exec php ctv_php/setup.php"
             ssh -t "${ssh_options[@]}" "$remote_target" "bash -lc $quoted_setup_command"
             ;;
     esac
 fi
 
 printf 'Discovering cameras and indexing recordings (%s day(s))...\n' "$index_days"
-printf -v index_command 'cd -- %q && %q ctv_php/bin/index.php --discover --days=%s' "$REMOTE_DIR" "$php_bin" "$index_days"
+index_command="cd -- $remote_dir && php ctv_php/bin/index.php --discover --days=$index_days"
 if [[ ${GITHUB_ACTIONS:-} == true ]]; then
     # Camera names and recording paths must stay out of public Actions logs.
     index_command+=" >/dev/null 2>&1"

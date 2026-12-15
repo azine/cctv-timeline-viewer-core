@@ -17,8 +17,8 @@ the `deploy` branch. Configure the existing installation as follows.
 | Secret | `SSH_KEY` | Private deployment key |
 | Secret | `KNOWN_HOSTS_ENTRY` | Verified SSH host key line for the target host and port |
 
-The optional variables `SSH_PORT`, `PHP_BIN` and `INDEX_DAYS` default to
-`22`, `php` and `1`. The server needs rsync, PHP CLI and a readable
+The optional variables `SSH_PORT` and `INDEX_DAYS` default to `22` and `1`.
+The server needs `rsync`, `php` on its PATH and a readable
 `ctv_php/config.php`. Use the local script for first-time setup.
 
 ## Publish
@@ -45,5 +45,5 @@ from `main`. Retry a failed run from Actions after correcting the cause.
 
 On `deploy`, keep the existing untracked `.env.prod.local` at the repository
 root. It uses `REMOTE_HOST`, `REMOTE_USER` and `REMOTE_DIR`, with optional
-`REMOTE_PORT`, `PHP_BIN` and `INDEX_DAYS`. Run `ctv_php/deploy.sh` to use
+`REMOTE_PORT` and `INDEX_DAYS`. Run `ctv_php/deploy.sh` to use
 the interactive setup. A local run does not update GitHub tags.
