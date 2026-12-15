@@ -66,6 +66,8 @@ jobs:
       - name: Validate local Home Assistant packages
         run: |
           ./scripts/package-local-addon.sh
+          cmp requirements.lock addons/cctv_viewer/requirements.lock
+          cmp requirements.lock addons/cctv_viewer_beta/requirements.lock
           python - <<'PY'
           import json
           with open("addons/cctv_viewer/config.json", encoding="utf-8") as handle:
