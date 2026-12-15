@@ -19,7 +19,7 @@
 # in Home Assistant and pull the published GHCR image instead.
 set -eu
 
-for source in Dockerfile requirements.txt .dockerignore ctv_server ctv_web \
+for source in Dockerfile requirements.txt requirements.lock .dockerignore ctv_server ctv_web \
   packaging/homeassistant scripts/render_local_addon.py; do
   if [ ! -e "$source" ]; then
     echo "Run this script from the repository root; required source is missing: $source" >&2
@@ -47,7 +47,7 @@ for channel in $channels; do
   rm -rf "$output_dir"
   mkdir -p "$output_dir"
 
-  cp Dockerfile requirements.txt .dockerignore "$output_dir/"
+  cp Dockerfile requirements.txt requirements.lock .dockerignore "$output_dir/"
   cp -R ctv_server ctv_web "$output_dir/"
   cp CHANGELOG.md \
      packaging/homeassistant/DOCS.md \
