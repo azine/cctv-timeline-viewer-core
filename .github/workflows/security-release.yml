@@ -31,21 +31,28 @@ jobs:
           LOCK: ${{ inputs.lock }}
         run: |
           set -euo pipefail
-          tag=$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // empty')
-          if [[ -n "$tag" ]]; then
-            test "$(git rev-parse --verify "refs/tags/$tag^{commit}")" = "$BASE"
-          else
-            test "$(git log --first-parent -1 --diff-filter=A --format=%H -- requirements.lock)" = "$BASE"
-          fi
           git checkout --detach "$BASE"
           base64 -d <<< "$LOCK" > requirements.lock
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m 'Patch audited Python dependencies' -- requirements.lock
-          version="security-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          git push origin "HEAD:refs/tags/$version"
+          git fetch --no-tags origin refs/tags/liveNow
+          if [[ "$(git rev-parse --verify 'FETCH_HEAD^{commit}')" != "$BASE" ]]; then
+            echo "::error::liveNow changed during testing. Restart the audit."
+            exit 1
+          fi
+          # Reuse the same release while a tested patch awaits deployment.
+          version="security-${BASE:0:12}-$(git rev-parse --short=12 HEAD:requirements.lock)"
+          if git show-ref --verify --quiet "refs/tags/$version"; then
+            test "$(git rev-parse "refs/tags/$version^")" = "$BASE"
+            git diff --exit-code HEAD "refs/tags/$version"
+            git checkout --detach "refs/tags/$version"
+          else
+            git push origin "HEAD:refs/tags/$version"
+          fi
           git diff HEAD^ HEAD -- requirements.lock > "$RUNNER_TEMP/changes.diff"
-          gh release create "$version" --verify-tag --title "CCTV security patch $version" --notes-file "$RUNNER_TEMP/changes.diff"
+          gh release view "$version" --json url || \
+            gh release create "$version" --verify-tag --title "CCTV security patch $version" --notes-file "$RUNNER_TEMP/changes.diff"
           if [[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$BASE" ]]; then
             git push origin HEAD:refs/heads/main
           else
