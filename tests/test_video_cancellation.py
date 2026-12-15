@@ -16,6 +16,7 @@ class SlowReadCancellationTests(unittest.TestCase):
             limiter = anyio.to_thread.current_default_thread_limiter()
             limiter.total_tokens = 2
             release = threading.Event()
+            loop = asyncio.get_running_loop()
             request_event = ContextVar("read_started")
             files = []
             returned = []
@@ -30,7 +31,7 @@ class SlowReadCancellationTests(unittest.TestCase):
                     return offset
                 def read(self, size):
                     self.reading = True
-                    self.started.set()
+                    loop.call_soon_threadsafe(self.started.set)
                     release.wait(5)
                     self.reading = False
                     returned.append(True)
@@ -46,12 +47,11 @@ class SlowReadCancellationTests(unittest.TestCase):
                 await asyncio.sleep(0)
             scope = {'type':'http', 'method':'GET', 'headers':[(b'range',b'bytes=0-')], 'extensions':{}}
             async def perform():
-                started = threading.Event()
+                started = asyncio.Event()
                 request_event.set(started)
                 async def receive():
                     receive_calls.append(started)
-                    while not started.is_set():
-                        await asyncio.sleep(0.001)
+                    await started.wait()
                     return {'type':'http.disconnect'}
                 return await VideoFileResponse(path, release=lambda: released.append(True))(scope,receive,send)
             baseline = threading.active_count()
