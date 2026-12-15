@@ -47,15 +47,7 @@ the website and the `php` executable used by cron can differ on shared hosting.
 
 ## 1. Upload the application and configure the domain
 
-Clone or upload the **complete repository**, including dotfiles. For example:
-
-```bash
-git clone https://github.com/azine/cctv-timeline-viewer-core.git
-cd cctv-timeline-viewer-core
-```
-
-Choose a revision containing the PHP backend. Before PR #1 is merged, the
-branch is `php-shared-host-backend`; after merging, use `main`.
+Upload the **complete repository**, including dotfiles, to your hosting account.
 
 Set the addon/subdomain document root in your hosting control panel to:
 
@@ -68,33 +60,6 @@ directory stay outside that document root. PHP serves the frontend itself, so
 do not copy `ctv_web` into `public` or expose the repository root as a website.
 Enable the domain's TLS certificate and redirect HTTP visitors to HTTPS using
 the hosting provider's settings.
-
-### Deploy from a local checkout over SSH
-
-`ctv_php/deploy.sh` deploys the PHP backend and shared frontend without
-copying the server's private configuration, password file or SQLite data. From
-the repository root, create a local, untracked `.env.prod.local` file:
-
-```bash
-REMOTE_HOST=example.com
-REMOTE_USER=deploy-user
-REMOTE_DIR=/home/deploy-user/apps/cctv-timeline-viewer-core
-```
-
-`REMOTE_DIR` is the server-side repository directory and must be absolute.
-`REMOTE_PORT=22`, `PHP_BIN=php` and `INDEX_DAYS=1` are optional. `INDEX_DAYS`
-controls how many recent date partitions are indexed after deployment; it
-defaults to one. Run:
-
-```bash
-ctv_php/deploy.sh
-```
-
-When `ctv_php/config.php` already exists on the server, the script asks whether
-to open `setup.php` interactively. Choosing no leaves the current settings and
-credentials in place. It then discovers camera directories and runs the CLI
-indexer. The SSH account must be able to create and write `REMOTE_DIR`; PHP
-must be available to that account on the server.
 
 The included `public/.htaccess` routes assets and application requests through
 PHP authentication, disables directory listings and blocks dotfile URLs. It

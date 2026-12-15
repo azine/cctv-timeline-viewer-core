@@ -93,18 +93,6 @@ and run the interactive setup script from the repository root:
 php ctv_php/setup.php
 ```
 
-For SSH deployments from a local checkout, create `.env.prod.local` in the
-repository root with `REMOTE_HOST`, `REMOTE_USER` and `REMOTE_DIR`, then run:
-
-```bash
-ctv_php/deploy.sh
-```
-
-The script transfers `ctv_php` and `ctv_web`, preserves the server's private
-configuration and data, offers to rerun the interactive setup when configured,
-then discovers cameras and indexes recordings. See the PHP guide for optional
-deployment settings and indexing details.
-
 The wizard checks PHP/SQLite, collects the archive paths and all PHP settings,
 creates a password-protected login (example username: `alex`), and optionally
 discovers camera folders. With no SSH access, open `https://YOUR-DOMAIN/YOUR-PATH/setup.php`
