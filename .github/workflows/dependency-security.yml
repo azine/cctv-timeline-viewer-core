@@ -2,7 +2,7 @@ name: Dependency security
 
 on:
   schedule:
-    - cron: '5 6 * * *'
+    - cron: '5 14,22 * * *'
       timezone: Europe/Zurich
   workflow_dispatch:
   pull_request:
