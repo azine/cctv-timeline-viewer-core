@@ -1,4 +1,4 @@
-name: Deploy PHP viewer
+name: Deploy
 run-name: Deploy PHP viewer to prod from ${{ github.ref_name }}
 
 on:
