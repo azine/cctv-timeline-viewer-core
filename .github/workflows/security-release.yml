@@ -1,4 +1,4 @@
-name: Release tested security fixes in the fork
+name: Security Release
 on:
   workflow_call:
     inputs:
