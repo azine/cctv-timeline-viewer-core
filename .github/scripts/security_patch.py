@@ -2,6 +2,7 @@
 import json
 import re
 import subprocess
+import sys
 from pathlib import Path
 
 from packaging.utils import canonicalize_name
@@ -56,6 +57,9 @@ if __name__ == "__main__":
     if affected:
         for name, findings in affected.items():
             print(name, locked[name], [v["id"] for v in findings], flush=True)
+        if "--check" in sys.argv:
+            raise SystemExit("Vulnerable dependencies in requirements.lock")
+        for name, findings in affected.items():
             locked[name] = patch(locked[name], findings)
             print("Proposed version", locked[name])
         Path("requirements.lock").write_text("".join(f"{k}=={v}\n" for k, v in locked.items()))

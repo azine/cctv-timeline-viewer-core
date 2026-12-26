@@ -5,12 +5,6 @@ on:
     - cron: '5 14,22 * * *'
       timezone: Europe/Zurich
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'requirements*'
-      - '.github/scripts/*security_patch.py'
-      - '.github/workflows/dependency-security.yml'
-      - '.github/workflows/security-release.yml'
 
 permissions:
   contents: read
